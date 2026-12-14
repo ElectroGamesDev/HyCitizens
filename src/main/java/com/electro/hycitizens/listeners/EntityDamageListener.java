@@ -194,7 +194,7 @@ public class EntityDamageListener extends DamageEventSystem {
 //                if (targetCitizen.isRespawnOnDeath()) {
 //                    targetCitizen.setAwaitingRespawn(true);
 //
-//                    HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+//                    plugin.getTaskRegistry().schedule(() -> {
 //                        World world = Universe.get().getWorld(targetCitizen.getWorldUUID());
 //                        if (world == null)
 //                            return;
@@ -251,7 +251,7 @@ public class EntityDamageListener extends DamageEventSystem {
                                        @Nonnull Ref<EntityStore> targetRef,
                                        @Nonnull CitizenData targetCitizen,
                                        @Nonnull Vector3d lockedPosition) {
-        ScheduledFuture<?> lockTask = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> world.execute(() -> {
+        ScheduledFuture<?> lockTask = plugin.getTaskRegistry().scheduleAtFixedRate(() -> world.execute(() -> {
             if (!targetRef.isValid()) {
                 return;
             }
@@ -268,7 +268,7 @@ public class EntityDamageListener extends DamageEventSystem {
             }
         }), 0, 20, TimeUnit.MILLISECONDS);
 
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> lockTask.cancel(false), 2000, TimeUnit.MILLISECONDS);
+        plugin.getTaskRegistry().schedule(() -> lockTask.cancel(false), 2000, TimeUnit.MILLISECONDS);
     }
 
     private boolean isLethalDamage(@Nonnull Store<EntityStore> store,

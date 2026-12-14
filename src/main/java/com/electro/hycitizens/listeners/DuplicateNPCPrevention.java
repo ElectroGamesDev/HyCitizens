@@ -17,7 +17,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.Role;
 import org.joml.Vector3d;
 
@@ -35,14 +35,14 @@ public class DuplicateNPCPrevention extends RefSystem<EntityStore> {
     );
 
     @Nonnull
-    private final Query<EntityStore> query = NPCEntity.getComponentType();
+    private final Query<EntityStore> query = NPCComponent.getComponentType();
 
     @Nonnull
     private final Map<String, Ref<EntityStore>> activeCitizenRoles = new ConcurrentHashMap<>();
 
     @Override
     public void onEntityAdded(@Nonnull Ref<EntityStore> ref, @Nonnull AddReason reason, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commandBuffer) {
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         if (npc == null) {
             return;
         }
@@ -115,7 +115,7 @@ public class DuplicateNPCPrevention extends RefSystem<EntityStore> {
 
     @Override
     public void onEntityRemove(@Nonnull Ref<EntityStore> ref, @Nonnull RemoveReason reason, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commandBuffer) {
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         if (npc == null) {
             return;
         }

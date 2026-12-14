@@ -22,7 +22,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.EntitySection
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.events.ChunkPreLoadProcessEvent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -184,7 +184,7 @@ public class ChunkPreLoadListener {
             return null;
         }
 
-        NPCEntity npc = entityHolder.getComponent(NPCEntity.getComponentType());
+        NPCComponent npc = entityHolder.getComponent(NPCComponent.getComponentType());
         if (npc == null) {
             return null;
         }
@@ -519,7 +519,7 @@ public class ChunkPreLoadListener {
 
         long resolutionStart = System.currentTimeMillis();
         final ScheduledFuture<?>[] futureRef = new ScheduledFuture<?>[1];
-        futureRef[0] = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> world.execute(() -> {
+        futureRef[0] = plugin.getTaskRegistry().scheduleAtFixedRate(() -> world.execute(() -> {
             if (citizen.isAwaitingRespawn()) {
                 if (futureRef[0] != null) {
                     futureRef[0].cancel(false);
@@ -653,12 +653,12 @@ public class ChunkPreLoadListener {
 
     Ref<EntityStore> checkIfNpcExists(Store<EntityStore> store, CitizenData citizen) {
         String rolePrefix = "HyCitizens_" + citizen.getId() + "_";
-        Query<EntityStore> query = NPCEntity.getComponentType();
+        Query<EntityStore> query = NPCComponent.getComponentType();
         AtomicReference<Ref<EntityStore>> found = new AtomicReference<>();
 
         store.forEachChunk(query, (chunk, cb) -> {
             for (int index = 0; index < chunk.size(); index++) {
-                NPCEntity npc = chunk.getComponent(index, NPCEntity.getComponentType());
+                NPCComponent npc = chunk.getComponent(index, NPCComponent.getComponentType());
                 if (npc == null) {
                     continue;
                 }

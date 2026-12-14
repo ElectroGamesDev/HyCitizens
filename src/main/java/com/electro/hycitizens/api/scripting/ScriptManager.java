@@ -1165,7 +1165,7 @@ public class ScriptManager {
         World world = Universe.get().getWorld(citizen.getWorldUUID());
         if (world == null) return;
 
-        ScheduledFuture<?> future = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        ScheduledFuture<?> future = HyCitizensPlugin.get().getTaskRegistry().scheduleAtFixedRate(() -> {
             world.execute(() -> {
                 fireTrigger(citizen, "ON_TIMER", Map.of("timer_name", name), null, world.getEntityStore().getStore());
             });
@@ -1708,7 +1708,7 @@ public class ScriptManager {
                 double seconds = getAsDouble(params.get("seconds"), 0.0);
 
                 CompletableFuture<Void> future = new CompletableFuture<>();
-                HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+                HyCitizensPlugin.get().getTaskRegistry().schedule(() -> {
                     context.getWorld().execute(() -> future.complete(null));
                 }, (long) (seconds * 1000), TimeUnit.MILLISECONDS);
                 return future;
@@ -2008,7 +2008,7 @@ public class ScriptManager {
 
                 if (stopAfter > 0.0) {
                     String finalStopAnim = stopAnim != null ? stopAnim : "Idle";
-                    HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+                    HyCitizensPlugin.get().getTaskRegistry().schedule(() -> {
                         context.getWorld().execute(() -> {
                             AnimationUtils.playAnimation(citizen.getNpcRef(), AnimationSlot.values()[slot], finalStopAnim, false, context.getStore());
                         });

@@ -149,7 +149,7 @@ public class HyCitizensPlugin extends JavaPlugin {
         UpdateChecker.checkAsync();
 
         // Regenerate all roles
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        getTaskRegistry().schedule(() -> {
             citizensManager.getRoleGenerator().regenerateAllRoles(citizensManager.getAllCitizens());
         }, 250, TimeUnit.MILLISECONDS);
     }

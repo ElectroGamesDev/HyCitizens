@@ -527,7 +527,7 @@ public class CitizenInteraction {
             if (cm.getDelaySeconds() > 0) {
                 chain = chain.thenCompose(v -> {
                     CompletableFuture<Void> delayed = new CompletableFuture<>();
-                    HytaleServer.SCHEDULED_EXECUTOR.schedule(
+                    HyCitizensPlugin.get().getTaskRegistry().schedule(
                             () -> delayed.complete(null),
                             (long) (msg.getDelaySeconds() * 1000),
                             TimeUnit.MILLISECONDS);
@@ -552,7 +552,7 @@ public class CitizenInteraction {
             chain = chain.thenCompose(v -> {
                 if (commandAction.getDelaySeconds() > 0) {
                     CompletableFuture<Void> delayedFuture = new CompletableFuture<>();
-                    HytaleServer.SCHEDULED_EXECUTOR.schedule(
+                    HyCitizensPlugin.get().getTaskRegistry().schedule(
                             () -> delayedFuture.complete(null),
                             (long) (commandAction.getDelaySeconds() * 1000),
                             TimeUnit.MILLISECONDS);

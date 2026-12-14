@@ -5,7 +5,7 @@ import com.electro.hycitizens.components.CitizenNpcIdentityComponent;
 import com.electro.hycitizens.models.CitizenData;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChain;
@@ -129,7 +129,7 @@ public class PlayerInteractionHandler implements PacketWatcher {
                 entity.getStore().getComponent(entity, CitizenNpcIdentityComponent.getComponentType());
         String identityCitizenId = (identityComponent != null) ? identityComponent.getCitizenId() : null;
 
-        NPCEntity npc = entity.getStore().getComponent(entity, NPCEntity.getComponentType());
+        NPCComponent npc = entity.getStore().getComponent(entity, NPCComponent.getComponentType());
         String roleName = null;
         if (npc != null) {
             roleName = npc.getRole() != null ? npc.getRole().getRoleName() : npc.getRoleName();
