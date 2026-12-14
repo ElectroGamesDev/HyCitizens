@@ -12,7 +12,7 @@
   "Website": "https://github.com/ElectroGamesDev",
   "Main": "com.electro.hycitizens.HyCitizensPlugin",
   "IncludesAssetPack": true,
-  "ServerVersion": ">=0.7.0",
+  "ServerVersion": ">=0.8.0 <0.9.0",
   "OptionalDependencies": {
     "electro:HyCitizensData": "*"
   }

@@ -55,7 +55,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.entities.PathManager;
 import com.hypixel.hytale.server.npc.systems.RoleChangeSystem;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
@@ -534,7 +534,7 @@ public class CitizensManager {
         // chunk-load recovery follows the same teardown/recreate path as a manual citizen respawn.
         cancelPendingTemporaryNametagRecovery(citizen.getId());
         String citizenId = citizen.getId();
-        ScheduledFuture<?> recoveryTask = HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        ScheduledFuture<?> recoveryTask = plugin.getTaskRegistry().schedule(() -> {
             pendingTemporaryNametagRecoveryTasks.remove(citizenId);
 
             World world = Universe.get().getWorld(citizen.getWorldUUID());
@@ -618,13 +618,13 @@ public class CitizensManager {
     @Nonnull
     private List<Ref<EntityStore>> findExistingCitizenNpcRefs(@Nonnull Store<EntityStore> store, @Nonnull CitizenData citizen) {
         String rolePrefix = "HyCitizens_" + citizen.getId() + "_";
-        Query<EntityStore> query = NPCEntity.getComponentType();
+        Query<EntityStore> query = NPCComponent.getComponentType();
         List<Ref<EntityStore>> foundRefs = new ArrayList<>();
         Vector3d citizenPos = citizen.getPosition();
 
         store.forEachChunk(query, (chunk, cb) -> {
             for (int index = 0; index < chunk.size(); index++) {
-                NPCEntity npc = chunk.getComponent(index, NPCEntity.getComponentType());
+                NPCComponent npc = chunk.getComponent(index, NPCComponent.getComponentType());
                 if (npc == null) {
                     continue;
                 }
@@ -720,7 +720,7 @@ public class CitizensManager {
             return 1;
         }
 
-        NPCEntity npc = ref.getStore().getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = ref.getStore().getComponent(ref, NPCComponent.getComponentType());
         String roleName = npc != null ? (npc.getRole() != null ? npc.getRole().getRoleName() : npc.getRoleName()) : null;
         if (roleName != null && roleName.startsWith("HyCitizens_" + citizen.getId() + "_")) {
             return 2;
@@ -1197,7 +1197,7 @@ public class CitizensManager {
                 continue;
             }
 
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            plugin.getTaskRegistry().schedule(() -> {
                 if (!factionId.equalsIgnoreCase(citizen.getFactionConfig().getFactionId())) {
                     return;
                 }
@@ -1867,7 +1867,7 @@ public class CitizensManager {
             return;
         }
 
-        pendingDeferredCitizenSaveTask = HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        pendingDeferredCitizenSaveTask = plugin.getTaskRegistry().schedule(() -> {
             synchronized (CitizensManager.this) {
                 pendingDeferredCitizenSaveTask = null;
             }
@@ -2233,7 +2233,7 @@ public class CitizensManager {
                 // Also, we only respawn sometimes due to a bug that can occur causing double spawning
                 if (npcSpawned && roleChanged && respawnIfRoleChanged) {
                     UUID expectedNpcUuid = citizen.getSpawnedUUID();
-                    HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+                    plugin.getTaskRegistry().schedule(() -> {
                         if (expectedNpcUuid == null || !expectedNpcUuid.equals(citizen.getSpawnedUUID())) {
                             return;
                         }
@@ -2379,7 +2379,7 @@ public class CitizensManager {
             return;
         }
 
-        NPCEntity npcEntity = citizen.getNpcRef().getStore().getComponent(citizen.getNpcRef(), NPCEntity.getComponentType());
+        NPCComponent npcEntity = citizen.getNpcRef().getStore().getComponent(citizen.getNpcRef(), NPCComponent.getComponentType());
         if (npcEntity == null) {
             return;
         }
@@ -2388,8 +2388,8 @@ public class CitizensManager {
 
         // Get current max health
         float maxHealth = 100;
-        if (npcEntity.getReference() != null) {
-            statMap = npcEntity.getReference().getStore().getComponent(npcEntity.getReference(), EntityStatsModule.get().getEntityStatMapComponentType());
+        if (citizen.getNpcRef() != null && citizen.getNpcRef().isValid()) {
+            statMap = citizen.getNpcRef().getStore().getComponent(citizen.getNpcRef(), EntityStatsModule.get().getEntityStatMapComponentType());
             if (statMap != null) {
                 EntityStatValue maxHealthValue = statMap.get(DefaultEntityStatTypes.getHealth());
                 if (maxHealthValue != null) {
@@ -2405,7 +2405,7 @@ public class CitizensManager {
 
         float finalMaxHealth = maxHealth;
 
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        plugin.getTaskRegistry().schedule(() -> {
             World world = Universe.get().getWorld(citizen.getWorldUUID());
             if (world == null) {
                 return;
@@ -2485,7 +2485,7 @@ public class CitizensManager {
         boolean[] spawned = { false };
         boolean[] queued = { false };
 
-        futureRef[0] = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        futureRef[0] = plugin.getTaskRegistry().scheduleAtFixedRate(() -> {
             if (spawned[0]) {
                 futureRef[0].cancel(false);
                 return;
@@ -2571,7 +2571,7 @@ public class CitizensManager {
                 }
             }
         }
-        NPCEntity resolvedNpcEntity = resolvedRef.getStore().getComponent(resolvedRef, NPCEntity.getComponentType());
+        NPCComponent resolvedNpcEntity = resolvedRef.getStore().getComponent(resolvedRef, NPCComponent.getComponentType());
         if (resolvedNpcEntity != null && citizen.getPosition() != null
                 && (citizen.getScheduleConfig() == null || !citizen.getScheduleConfig().isEnabled())) {
             resolvedNpcEntity.setLeashPoint(citizen.getPosition());
@@ -2654,7 +2654,7 @@ public class CitizensManager {
         citizen.markAwaitingRespawnUntil(System.currentTimeMillis() + clampedDelayMs);
         saveCitizen(citizen);
 
-        ScheduledFuture<?> task = HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        ScheduledFuture<?> task = plugin.getTaskRegistry().schedule(() -> {
             pendingRespawnTasks.remove(citizen.getId());
             citizen.setAwaitingRespawn(false);
             saveCitizen(citizen);
@@ -2725,14 +2725,14 @@ public class CitizensManager {
                         ScriptManager.get().fireTrigger(citizen, "ON_RESPAWN", null, null, store);
                     } else {
                         // Reschedule check in 5 seconds
-                        ScheduledFuture<?> future = HytaleServer.SCHEDULED_EXECUTOR.schedule(this, 5, TimeUnit.SECONDS);
+                        ScheduledFuture<?> future = plugin.getTaskRegistry().schedule(this, 5, TimeUnit.SECONDS);
                         pendingRespawnTasks.put(citizen.getId(), future);
                     }
                 });
             }
         };
 
-        ScheduledFuture<?> initialFuture = HytaleServer.SCHEDULED_EXECUTOR.schedule(checkAndSpawn, 0, TimeUnit.MILLISECONDS);
+        ScheduledFuture<?> initialFuture = plugin.getTaskRegistry().schedule(checkAndSpawn, 0, TimeUnit.MILLISECONDS);
         pendingRespawnTasks.put(citizen.getId(), initialFuture);
     }
 
@@ -2844,7 +2844,7 @@ public class CitizensManager {
         }
 
         final int nextAttempt = attempt + 1;
-        ScheduledFuture<?> retryTask = HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        ScheduledFuture<?> retryTask = plugin.getTaskRegistry().schedule(() -> {
             pendingNpcSpawnRetryTasks.remove(citizenId);
             spawnCitizenNPCInternal(citizen, save, nextAttempt);
         }, NPC_SPAWN_RETRY_INTERVAL_MS, TimeUnit.MILLISECONDS);
@@ -2911,7 +2911,7 @@ public class CitizensManager {
         }
 
         world.execute(() -> {
-            NPCEntity npcEntity = npcRef.getStore().getComponent(npcRef, NPCEntity.getComponentType());
+            NPCComponent npcEntity = npcRef.getStore().getComponent(npcRef, NPCComponent.getComponentType());
             if (npcEntity == null || npcEntity.getRole() == null) {
                 return;
             }
@@ -2931,7 +2931,7 @@ public class CitizensManager {
             RoleChangeSystem.requestRoleChange(npcRef, npcEntity.getRole(), finalRoleIndex, true, npcRef.getStore());
             
             if (needsMoveTarget && patrolManager != null) {
-                HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> world.execute(() -> {
+                plugin.getTaskRegistry().schedule(() -> world.execute(() -> {
                     if (citizen.getNpcRef() != null && citizen.getNpcRef().isValid()) {
                         patrolManager.ensureMoveTargetNow(
                                 citizen,
@@ -2942,7 +2942,7 @@ public class CitizensManager {
                 }), 100, TimeUnit.MILLISECONDS);
             }
 
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(
+            plugin.getTaskRegistry().schedule(
                     () -> refreshSpawnedCitizenAppearance(citizen),
                     50,
                     TimeUnit.MILLISECONDS
@@ -2990,7 +2990,7 @@ public class CitizensManager {
                 return;
             }
 
-            NPCEntity npcEntity = liveRef.getStore().getComponent(liveRef, NPCEntity.getComponentType());
+            NPCComponent npcEntity = liveRef.getStore().getComponent(liveRef, NPCComponent.getComponentType());
             if (npcEntity == null || npcEntity.getRole() == null) {
                 return;
             }
@@ -3005,7 +3005,7 @@ public class CitizensManager {
             }
 
             RoleChangeSystem.requestRoleChange(liveRef, npcEntity.getRole(), desiredRoleIndex, true, liveRef.getStore());
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            plugin.getTaskRegistry().schedule(() -> {
                 refreshSpawnedCitizenAppearance(citizen);
                 World currentWorld = Universe.get().getWorld(citizen.getWorldUUID());
                 if (currentWorld != null) {
@@ -3079,6 +3079,7 @@ public class CitizensManager {
                 model.getLight(),
                 model.getParticles(),
                 model.getTrails(),
+                model.getBlockCollisionEffects(),
                 model.getPhysicsValues(),
                 model.getDetailBoxes(),
                 model.getPhobia(),
@@ -3172,7 +3173,7 @@ public class CitizensManager {
         String roleName = resolveSpawnRoleName(citizen);
         Model spawnModel = createSpawnModel(citizen, scale);
 
-        Pair<Ref<EntityStore>, NPCEntity> npc = NPCPlugin.get().spawnEntity(
+        Pair<Ref<EntityStore>, NPCComponent> npc = NPCPlugin.get().spawnEntity(
                 world.getEntityStore().getStore(),
                 NPCPlugin.get().getIndex(roleName),
                 citizen.getPosition(),
@@ -3310,7 +3311,7 @@ public class CitizensManager {
 
         String roleName = resolveSpawnRoleName(citizen);
 
-        Pair<Ref<EntityStore>, NPCEntity> npc = NPCPlugin.get().spawnEntity(
+        Pair<Ref<EntityStore>, NPCComponent> npc = NPCPlugin.get().spawnEntity(
                 world.getEntityStore().getStore(),
                 NPCPlugin.get().getIndex(roleName),
                 citizen.getPosition(),
@@ -4186,7 +4187,7 @@ public class CitizensManager {
         boolean[] spawned = new boolean[]{false};
         boolean[] queued = new boolean[]{false};
 
-        futureRef[0] = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        futureRef[0] = plugin.getTaskRegistry().scheduleAtFixedRate(() -> {
             if (spawned[0]) {
                 futureRef[0].cancel(false);
                 return;
@@ -4469,7 +4470,7 @@ public class CitizensManager {
             return;
         }
 
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> world.execute(() -> {
+        plugin.getTaskRegistry().schedule(() -> world.execute(() -> {
             Map<UUID, PendingHologramRemoval> currentWorldPending = pendingHologramRemovals.get(worldUUID);
             if (currentWorldPending == null || currentWorldPending.isEmpty()) {
                 return;
@@ -4529,7 +4530,7 @@ public class CitizensManager {
             }
 
             final ScheduledFuture<?>[] futureRef = new ScheduledFuture<?>[1];
-            futureRef[0] = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> world.execute(() -> {
+            futureRef[0] = plugin.getTaskRegistry().scheduleAtFixedRate(() -> world.execute(() -> {
                 Map<UUID, PendingNpcRemoval> currentWorldPending = pendingNpcRemovals.get(worldUUID);
                 PendingNpcRemoval currentPending = currentWorldPending != null ? currentWorldPending.get(npcUuid) : null;
                 if (currentPending == null || currentPending.chunkIndex != chunkIndex) {
@@ -5039,7 +5040,7 @@ public class CitizensManager {
         }
 
         final ScheduledFuture<?>[] futureRef = new ScheduledFuture<?>[1];
-        futureRef[0] = HytaleServer.SCHEDULED_EXECUTOR.schedule(() ->
+        futureRef[0] = plugin.getTaskRegistry().schedule(() ->
                         resetCitizenLookForPlayer(citizen, playerUuid, futureRef[0]),
                 LOOK_RESET_DELAY_MS,
                 TimeUnit.MILLISECONDS);
@@ -5236,7 +5237,7 @@ public class CitizensManager {
             return false;
         }
 
-        NPCEntity npcEntity = store.getComponent(citizen.getNpcRef(), NPCEntity.getComponentType());
+        NPCComponent npcEntity = store.getComponent(citizen.getNpcRef(), NPCComponent.getComponentType());
         if (npcEntity != null) {
             PathManager pathManager = npcEntity.getPathManager();
             if (pathManager != null && pathManager.isFollowingPath()) {
@@ -5452,7 +5453,7 @@ public class CitizensManager {
         }
 
         final ScheduledFuture<?>[] futureRef = new ScheduledFuture<?>[1];
-        futureRef[0] = HytaleServer.SCHEDULED_EXECUTOR.schedule(() ->
+        futureRef[0] = plugin.getTaskRegistry().schedule(() ->
                         resetModelNametagLookForPlayer(citizen, playerUuid, futureRef[0]),
                 LOOK_RESET_DELAY_MS,
                 TimeUnit.MILLISECONDS);
@@ -5629,7 +5630,7 @@ public class CitizensManager {
         if (citizen.getNpcRef() == null || !citizen.getNpcRef().isValid())
             return;
 
-        NPCEntity npc = citizen.getNpcRef().getStore().getComponent(citizen.getNpcRef(), NPCEntity.getComponentType());
+        NPCComponent npc = citizen.getNpcRef().getStore().getComponent(citizen.getNpcRef(), NPCComponent.getComponentType());
         if (npc == null)
             return;
 
@@ -5637,7 +5638,7 @@ public class CitizensManager {
         if (slot < 0 || slot >= slots.length)
             slot = 0;
 
-        AnimationUtils.playAnimation(npc.getReference(), slots[slot], animName, false, npc.getReference().getStore());
+        AnimationUtils.playAnimation(citizen.getNpcRef(), slots[slot], animName, false, citizen.getNpcRef().getStore());
 
         // Handle stop-after-time logic
         String taskKey = animName + "_" + slot;
@@ -5675,8 +5676,8 @@ public class CitizensManager {
         if (shouldStop) {
             int finalSlot = slot;
             String finalStopAnimName = stopAnimName;
-            ScheduledFuture<?> stopTask = HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
-                if (npc.getReference() == null || !npc.getReference().isValid())
+            ScheduledFuture<?> stopTask = plugin.getTaskRegistry().schedule(() -> {
+                if (citizen.getNpcRef() == null || !citizen.getNpcRef().isValid())
                     return;
 
                 World world = Universe.get().getWorld(citizen.getWorldUUID());
@@ -5684,7 +5685,7 @@ public class CitizensManager {
                     return;
 
                 world.execute(() -> {
-                    AnimationUtils.playAnimation(npc.getReference(), slots[finalSlot], finalStopAnimName, false, npc.getReference().getStore());
+                    AnimationUtils.playAnimation(citizen.getNpcRef(), slots[finalSlot], finalStopAnimName, false, citizen.getNpcRef().getStore());
                 });
 
                 // Remove from tracking map
@@ -5809,7 +5810,7 @@ public class CitizensManager {
                                    int attempt,
                                    @Nonnull String retryKey) {
         UUID expectedNpcUuid = citizen.getSpawnedUUID();
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        plugin.getTaskRegistry().schedule(() -> {
             try {
                 roleGenerator.forceRoleGeneration(citizen);
                 int roleIndex = NPCPlugin.get().getIndex(generatedRoleName);
@@ -6560,7 +6561,7 @@ public class CitizensManager {
                 return;
             }
 
-            NPCEntity npcEntity = liveRef.getStore().getComponent(liveRef, NPCEntity.getComponentType());
+            NPCComponent npcEntity = liveRef.getStore().getComponent(liveRef, NPCComponent.getComponentType());
             if (npcEntity != null) {
                 npcEntity.setLeashPoint(position);
             }
@@ -6598,7 +6599,7 @@ public class CitizensManager {
                 }
             }
 
-            NPCEntity npcEntity = liveRef.getStore().getComponent(liveRef, NPCEntity.getComponentType());
+            NPCComponent npcEntity = liveRef.getStore().getComponent(liveRef, NPCComponent.getComponentType());
             if (npcEntity != null) {
                 npcEntity.setLeashPoint(targetPosition);
             }

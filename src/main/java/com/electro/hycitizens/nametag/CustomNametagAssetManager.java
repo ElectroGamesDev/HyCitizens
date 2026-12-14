@@ -1,5 +1,6 @@
 package com.electro.hycitizens.nametag;
 
+import com.electro.hycitizens.HyCitizensPlugin;
 import com.electro.hycitizens.map.MemoryCommonAsset;
 import com.hypixel.hytale.server.core.asset.common.CommonAssetModule;
 
@@ -296,7 +297,7 @@ public class CustomNametagAssetManager {
     }
 
     private static void scheduleHotReloadCheck(@Nonnull String modelAssetId) {
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+        HyCitizensPlugin.get().getTaskRegistry().schedule(() -> {
             checkModelAssetHotReload(modelAssetId, 0);
         }, HOT_RELOAD_FIRST_CHECK_MS, TimeUnit.MILLISECONDS);
     }
@@ -321,7 +322,7 @@ public class CustomNametagAssetManager {
         }
 
         if (attempt == 0) {
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+            HyCitizensPlugin.get().getTaskRegistry().schedule(() -> {
                 checkModelAssetHotReload(modelAssetId, 1);
             }, HOT_RELOAD_RETRY_CHECK_MS, TimeUnit.MILLISECONDS);
         } else {

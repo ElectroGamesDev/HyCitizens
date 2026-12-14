@@ -42,7 +42,7 @@ public class PlayerConnectionListener {
 
         final ScheduledFuture<?>[] futureRef = new ScheduledFuture<?>[1];
 
-        futureRef[0] = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        futureRef[0] = plugin.getTaskRegistry().scheduleAtFixedRate(() -> {
             if (playerRef == null)
                 return;
 
@@ -92,7 +92,7 @@ public class PlayerConnectionListener {
                 // Check for updates
                 UpdateChecker.checkAsync();
 
-                HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
+                plugin.getTaskRegistry().schedule(() -> {
                     if (!UpdateChecker.hasUpdate()) {
                         return;
                     }

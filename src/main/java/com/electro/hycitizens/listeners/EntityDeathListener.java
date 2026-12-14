@@ -28,7 +28,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -63,11 +63,11 @@ public class EntityDeathListener extends DeathSystems.OnDeathSystem {
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
-        return Query.and(NPCEntity.getComponentType());
+        return Query.and(NPCComponent.getComponentType());
     }
 
     public void onComponentAdded(@Nonnull Ref<EntityStore> ref, @Nonnull DeathComponent component, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commandBuffer) {
-        NPCEntity npcEntityComponent = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npcEntityComponent = store.getComponent(ref, NPCComponent.getComponentType());
         UUIDComponent uuidComponent = store.getComponent(ref, UUIDComponent.getComponentType());
 
         if (npcEntityComponent == null || uuidComponent == null) {
@@ -248,7 +248,7 @@ public class EntityDeathListener extends DeathSystems.OnDeathSystem {
             chain = chain.thenCompose(v -> {
                 if (cmd.getDelaySeconds() > 0) {
                     CompletableFuture<Void> delayed = new CompletableFuture<>();
-                    HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> delayed.complete(null),
+                    plugin.getTaskRegistry().schedule(() -> delayed.complete(null),
                             (long) (cmd.getDelaySeconds() * 1000), TimeUnit.MILLISECONDS);
                     return delayed;
                 }
@@ -309,7 +309,7 @@ public class EntityDeathListener extends DeathSystems.OnDeathSystem {
             if (msg.getDelaySeconds() > 0) {
                 chain = chain.thenCompose(v -> {
                     CompletableFuture<Void> delayed = new CompletableFuture<>();
-                    HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> delayed.complete(null),
+                    plugin.getTaskRegistry().schedule(() -> delayed.complete(null),
                             (long) (msg.getDelaySeconds() * 1000), TimeUnit.MILLISECONDS);
                     return delayed;
                 });
@@ -332,7 +332,7 @@ public class EntityDeathListener extends DeathSystems.OnDeathSystem {
 
         if (cm.getDelaySeconds() > 0) {
             final Message finalMsg = parsed;
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(
+            plugin.getTaskRegistry().schedule(
                     () -> playerRef.sendMessage(finalMsg),
                     (long) (cm.getDelaySeconds() * 1000), TimeUnit.MILLISECONDS);
         } else {

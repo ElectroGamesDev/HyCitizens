@@ -10,17 +10,16 @@ version = "2.0.2"
 repositories {
     mavenCentral()
     maven("https://maven.hytale.com/release/")
-    //maven("https://maven.hytale.com/pre-release/")
 }
 
 dependencies {
-    compileOnly("com.hypixel.hytale:Server:latest.release")
+    compileOnly("com.hypixel.hytale:Server:0.8.0")
     implementation(fileTree("libs") { include("*.jar") })
 
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.google.code.gson:gson:2.11.0")
-    testImplementation("com.hypixel.hytale:Server:latest.release")
+    testImplementation("com.hypixel.hytale:Server:0.8.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

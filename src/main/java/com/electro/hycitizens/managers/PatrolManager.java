@@ -1,5 +1,6 @@
 package com.electro.hycitizens.managers;
 
+import com.electro.hycitizens.HyCitizensPlugin;
 import com.electro.hycitizens.api.scripting.ScriptManager;
 import com.electro.hycitizens.models.CitizenData;
 import com.electro.hycitizens.models.PatrolPath;
@@ -20,7 +21,7 @@ import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
 
@@ -94,7 +95,7 @@ public class PatrolManager {
     }
 
     private void startMonitor() {
-        monitorTask = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        monitorTask = HyCitizensPlugin.get().getTaskRegistry().scheduleAtFixedRate(() -> {
             for (PatrolSession session : activeSessions.values()) {
                 try {
                     tickSession(session);
@@ -461,7 +462,7 @@ public class PatrolManager {
         if (markedEntitySupport.getMarkedEntityRef(MOVE_TARGET_SLOT) == null) {
             markedEntitySupport.setMarkedEntity(LOCKED_TARGET_SLOT, targetRef);
         }
-        NPCEntity npcEntity = npcRef.getStore().getComponent(npcRef, NPCEntity.getComponentType());
+        NPCComponent npcEntity = npcRef.getStore().getComponent(npcRef, NPCComponent.getComponentType());
         if (npcEntity != null) {
             npcEntity.setLeashPoint(targetTransform.getPosition());
         }

@@ -1,5 +1,6 @@
 package com.electro.hycitizens.managers;
 
+import com.electro.hycitizens.HyCitizensPlugin;
 import com.electro.hycitizens.api.scripting.ScriptManager;
 import com.electro.hycitizens.models.*;
 import com.electro.hycitizens.roles.RoleGenerator;
@@ -16,7 +17,7 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.systems.RoleChangeSystem;
 
 import javax.annotation.Nonnull;
@@ -464,7 +465,7 @@ public class ScheduleManager {
         if (npcRef == null || !npcRef.isValid()) {
             return false;
         }
-        NPCEntity npcEntity = npcRef.getStore().getComponent(npcRef, NPCEntity.getComponentType());
+        NPCComponent npcEntity = npcRef.getStore().getComponent(npcRef, NPCComponent.getComponentType());
         if (npcEntity == null) {
             return false;
         }
@@ -698,7 +699,7 @@ public class ScheduleManager {
                 return;
             }
 
-            NPCEntity npcEntity = liveRef.getStore().getComponent(liveRef, NPCEntity.getComponentType());
+            NPCComponent npcEntity = liveRef.getStore().getComponent(liveRef, NPCComponent.getComponentType());
             if (npcEntity != null) {
                 npcEntity.setLeashPoint(position);
             }
@@ -757,7 +758,7 @@ public class ScheduleManager {
 
         int finalRoleIndex = roleIndex;
         world.execute(() -> {
-            NPCEntity npcEntity = npcRef.getStore().getComponent(npcRef, NPCEntity.getComponentType());
+            NPCComponent npcEntity = npcRef.getStore().getComponent(npcRef, NPCComponent.getComponentType());
             if (npcEntity == null || npcEntity.getRole() == null) {
                 return;
             }
@@ -770,7 +771,7 @@ public class ScheduleManager {
             }
             RoleChangeSystem.requestRoleChange(npcRef, npcEntity.getRole(), finalRoleIndex, true, npcRef.getStore());
             if (ensureMoveTarget && citizensManager.getPatrolManager() != null && moveTargetPosition != null) {
-                HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> world.execute(() -> {
+                HyCitizensPlugin.get().getTaskRegistry().schedule(() -> world.execute(() -> {
                     citizensManager.getPatrolManager().ensureMoveTargetNow(
                             citizen,
                             world,
@@ -778,7 +779,7 @@ public class ScheduleManager {
                     );
                 }), 100, TimeUnit.MILLISECONDS);
             }
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(
+            HyCitizensPlugin.get().getTaskRegistry().schedule(
                     () -> citizensManager.refreshSpawnedCitizenAppearance(citizen),
                     50,
                     TimeUnit.MILLISECONDS
